@@ -38,7 +38,13 @@ subtest 'ToolRegistry schemas, approval hook, truncation, and core tools' => sub
     my $r = $tools->execute('read_file', { path => $file });
     is($r->{output}, 'hello', 'read_file round-trip');
 
-    my $esc = $tools->execute('read_file', { path => '/etc/passwd' });
+    my $outside_dir = tempdir(CLEANUP => 1);
+    my $outside_file = File::Spec->catfile($outside_dir, 'target.txt');
+    open my $ofh, '>:raw', $outside_file or die $!;
+    print {$ofh} 'orig';
+    close $ofh;
+
+    my $esc = $tools->execute('read_file', { path => $outside_file });
     ok(!$esc->{ok} && $esc->{error} =~ /escapes root/, 'read_file blocks path outside root');
 
     my $no_hook = PDL::ML::Agent::ToolRegistry->new;
@@ -53,23 +59,20 @@ subtest 'ToolRegistry schemas, approval hook, truncation, and core tools' => sub
     my $dotdot = $allow_all->execute('write_file', { path => "$dir/..", content => 'x' });
     ok(!$dotdot->{ok} && $dotdot->{error} =~ /disallowed trailing/, 'write_file rejects trailing ..');
 
-    my $outside_dir = tempdir(CLEANUP => 1);
-    my $outside_file = File::Spec->catfile($outside_dir, 'target.txt');
-    open my $ofh, '>:raw', $outside_file or die $!;
-    print {$ofh} 'orig';
-    close $ofh;
+    SKIP: {
+        skip 'symlink is unimplemented on MSWin32', 3 if $^O eq 'MSWin32';
+        my $existing_link = File::Spec->catfile($dir, 'existing_link.txt');
+        symlink($outside_file, $existing_link) or die "symlink failed: $!";
+        my $sym_exist = $allow_all->execute('write_file', { path => $existing_link, content => 'pwn' });
+        ok(!$sym_exist->{ok} && $sym_exist->{error} =~ /Symlink/, 'write_file rejects existing symlink');
 
-    my $existing_link = File::Spec->catfile($dir, 'existing_link.txt');
-    symlink($outside_file, $existing_link) or die "symlink failed: $!";
-    my $sym_exist = $allow_all->execute('write_file', { path => $existing_link, content => 'pwn' });
-    ok(!$sym_exist->{ok} && $sym_exist->{error} =~ /Symlink/, 'write_file rejects existing symlink');
-
-    my $dangling_target = File::Spec->catfile($outside_dir, 'dangling_target.txt');
-    my $dangling_link   = File::Spec->catfile($dir, 'dangling_link.txt');
-    symlink($dangling_target, $dangling_link) or die "symlink failed: $!";
-    my $sym_dang = $allow_all->execute('write_file', { path => $dangling_link, content => 'pwn' });
-    ok(!$sym_dang->{ok} && $sym_dang->{error} =~ /Symlink/, 'write_file rejects dangling symlink');
-    ok(!-e $dangling_target, 'dangling symlink target was not created');
+        my $dangling_target = File::Spec->catfile($outside_dir, 'dangling_target.txt');
+        my $dangling_link   = File::Spec->catfile($dir, 'dangling_link.txt');
+        symlink($dangling_target, $dangling_link) or die "symlink failed: $!";
+        my $sym_dang = $allow_all->execute('write_file', { path => $dangling_link, content => 'pwn' });
+        ok(!$sym_dang->{ok} && $sym_dang->{error} =~ /Symlink/, 'write_file rejects dangling symlink');
+        ok(!-e $dangling_target, 'dangling symlink target was not created');
+    }
 
     my $unk = $tools->execute('no_such_tool', {});
     ok(!$unk->{ok}, 'unknown tool returns ok => 0');

@@ -78,10 +78,17 @@ sub execute {
     return { ok => 1, output => $res };
 }
 
+sub _norm_sep {
+    my ($p) = @_;
+    $p =~ s{\\}{/}g if $^O eq 'MSWin32';
+    return $p;
+}
+
 sub _confine_path {
     my ($root, $raw_path, $must_exist) = @_;
     croak 'path required' unless defined $raw_path && length $raw_path;
     my $abs_root = abs_path($root) or croak "Invalid root directory '$root'";
+    my $norm_root = _norm_sep($abs_root);
     my $cand = File::Spec->file_name_is_absolute($raw_path)
         ? $raw_path
         : File::Spec->catfile($abs_root, $raw_path);
@@ -89,7 +96,7 @@ sub _confine_path {
     croak "Path '$raw_path' has disallowed trailing component '$base'"
         if $base eq '.' || $base eq '..';
 
-    my $prefix = $abs_root eq '/' ? '/' : "$abs_root/";
+    my $prefix = $norm_root eq '/' ? '/' : "$norm_root/";
     my $resolved;
     if ($must_exist) {
         croak "Symlink path '$raw_path' is not allowed" if -l $cand;
@@ -102,13 +109,15 @@ sub _confine_path {
     } else {
         my $parent = abs_path(dirname($cand));
         croak "Parent directory not found for: $raw_path" unless defined $parent;
-        if ($parent ne $abs_root && index($parent, $prefix) != 0) {
+        my $norm_parent = _norm_sep($parent);
+        if ($norm_parent ne $norm_root && index($norm_parent, $prefix) != 0) {
             croak "Path '$raw_path' escapes root directory '$abs_root'";
         }
         $resolved = File::Spec->catfile($parent, $base);
         croak "Symlink path '$raw_path' is not allowed" if -l $resolved;
     }
-    if ($resolved ne $abs_root && index($resolved, $prefix) != 0) {
+    my $norm_resolved = _norm_sep($resolved);
+    if ($norm_resolved ne $norm_root && index($norm_resolved, $prefix) != 0) {
         croak "Path '$raw_path' escapes root directory '$abs_root'";
     }
     return $resolved;
