@@ -65,3 +65,14 @@ jobs:
         run: |
           sed 's|COPY PDL/[^ ]*/ |COPY . |' maint/verify-readme/Dockerfile.debian > /tmp/Dockerfile.ci
           docker build -f /tmp/Dockerfile.ci -t doc-verify .
+
+  perl-critic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Test::Perl::Critic
+        run: sudo apt-get update && sudo apt-get install -y libtest-perl-critic-perl
+      - name: Run Perl::Critic
+        env:
+          AUTHOR_TESTING: 1
+        run: prove -Ilib -v xt/01-critic.t
