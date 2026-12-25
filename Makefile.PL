@@ -15,6 +15,7 @@ WriteMakefile(
         'ExtUtils::MakeMaker' => '6.52',
         'PDL'                 => '2.093',
     },
+    TEST_REQUIRES => { 'PDL' => '2.093' },
     PREREQ_PM        => {
         'JSON::PP' => '0',
     },

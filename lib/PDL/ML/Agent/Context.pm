@@ -59,3 +59,74 @@ sub compact_if_needed {
 }
 
 1;
+
+__END__
+
+=head1 NAME
+
+PDL::ML::Agent::Context - Conversation history with a size limit
+
+=head1 DESCRIPTION
+
+Keeps the messages of a conversation, and drops the oldest ones when they become
+too long for the model.
+
+=head1 METHODS
+
+=head2 new
+
+=for ref
+
+Make an empty conversation.
+
+=for usage
+
+    my $context = PDL::ML::Agent::Context->new(
+        max_chars       => 64000,
+        transcript_path => 'transcript.jsonl',
+    );
+
+C<max_chars> is the size limit, 64000 characters by default. With
+C<transcript_path>, every message is also added to that file as a line of JSON.
+
+=head2 append
+
+=for ref
+
+Add a message, then drop old ones if the limit is passed.
+
+=for usage
+
+    $context->append({ role => 'system', content => 'You are helpful.' });
+
+Returns the object.
+
+=head2 messages
+
+=for ref
+
+Return the messages as an arrayref.
+
+=for usage
+
+    my $messages = $context->messages;
+
+=head2 compact_if_needed
+
+=for ref
+
+Drop the oldest messages until the limit is met.
+
+=for usage
+
+    $context->compact_if_needed;
+
+L</append> calls this. A system message at the start is kept, and so are the
+last two messages. The tool results that belong to a dropped message are dropped
+with it.
+
+=head1 COPYRIGHT AND LICENSE
+
+Copyright (c) 2026 by Google LLC. Same terms as Perl itself.
+
+=cut

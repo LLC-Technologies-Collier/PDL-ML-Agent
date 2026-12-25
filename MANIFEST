@@ -7,5 +7,5 @@ lib/PDL/ML/Agent/ToolRegistry.pm
 lib/PDL/ML/Agent/Context.pm
 lib/PDL/ML/Agent/Loop.pm
 lib/PDL/ML/Agent/Trace.pm
-t/00-load.t
 t/01-agent-loop.t
+t/pdldoc.t

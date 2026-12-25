@@ -29,7 +29,8 @@ PDL::ML::Agent - Pure-Perl agent runtime (turn loop, tools, context, tracing) fo
       execute     => sub { my ($args) = @_; $args->{a} + $args->{b} },
   );
 
-  my $ctx  = PDL::ML::Agent::Context->new(system_prompt => 'You are helpful.');
+  my $ctx  = PDL::ML::Agent::Context->new;
+  $ctx->append({ role => 'system', content => 'You are helpful.' });
   my $loop = PDL::ML::Agent::Loop->new(
       tools    => $tools,
       context  => $ctx,

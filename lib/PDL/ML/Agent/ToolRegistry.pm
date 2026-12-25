@@ -173,3 +173,94 @@ sub register_core_tools {
 }
 
 1;
+
+__END__
+
+=head1 NAME
+
+PDL::ML::Agent::ToolRegistry - The tools that an agent may use
+
+=head1 METHODS
+
+=head2 new
+
+=for ref
+
+Make an empty set of tools.
+
+=for usage
+
+    my $tools = PDL::ML::Agent::ToolRegistry->new(
+        approval_hook => sub { my ($name, $args) = @_; return $name ne 'write_file' },
+        max_output    => 16384,
+    );
+
+C<approval_hook> is asked before a tool marked as C<mutating> runs, and allows it
+by returning true. Without a hook such tools are refused, unless
+C<allow_unapproved_mutating> is true. Text results are cut to C<max_output>
+characters.
+
+=head2 register
+
+=for ref
+
+Add a tool, or replace the one with the same name.
+
+=for usage
+
+    $tools->register(
+        name         => 'add',
+        description  => 'Add two numbers',
+        input_schema => { type => 'object', properties => \%properties },
+        mutating     => 0,
+        execute      => sub { my ($args, $context) = @_; return $args->{a} + $args->{b} },
+    );
+
+C<name> and C<execute> are required. C<input_schema> is a JSON Schema, which is
+sent to the model but not checked. Set C<mutating> for a tool that changes
+something. Returns the object.
+
+=head2 schemas
+
+=for ref
+
+Return the tools' descriptions, to send to a model.
+
+=for usage
+
+    my $schemas = $tools->schemas;
+
+An arrayref of hashrefs with C<name>, C<description>, and C<input_schema>, sorted
+by name.
+
+=head2 execute
+
+=for ref
+
+Run a tool by name.
+
+=for usage
+
+    my $result = $tools->execute('add', { a => 2, b => 3 }, $context);
+
+Returns C<< { ok => 1, output => $output } >>, or
+C<< { ok => 0, error => $message } >> if the tool is unknown, was refused, or died.
+
+=head2 register_core_tools
+
+=for ref
+
+Add read_file and write_file, limited to one directory.
+
+=for usage
+
+    $tools->register_core_tools(root => '/srv/project');
+
+C<root> is the current directory by default. Paths outside it and symbolic links
+to files are refused. C<write_file> is C<mutating>, so it needs approval.
+
+=head1 COPYRIGHT AND LICENSE
+
+Copyright (c) 2026 by Google LLC. Same terms as Perl itself.
+
+=cut

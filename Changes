@@ -1,5 +1,11 @@
 Revision history for PDL-ML-Agent
 
+{{$NEXT}}
+    - Document every public function under FUNCTIONS or METHODS with a =for ref line, so that pdldoc lists it, and test this in t/pdldoc.t.
+    - Correct the synopsis: a system prompt is added with append, not given to new.
+    - Remove t/00-load.t from MANIFEST: there is no such file.
+    - Add the issue-notify workflow, which reports issues and pull requests in #pdl.
+
 0.002  2026-12-24
     - chore: apply PDLPorters review hygiene (tests, pdldoc_add, ndarray wording, CI)
 
